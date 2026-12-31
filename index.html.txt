@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>豐原桌面資訊看板</title>
+  <style>
+    :root {
+      --bg-color: #0b0e14;
+      --card-bg: #151a23;
+      --text-main: #f0f4f8;
+      --text-sub: #8b95a5;
+      --accent: #38bdf8;
+      --border: #232b3a;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      min-height: 100vh;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .top-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    @media (min-width: 600px) {
+      .top-grid {
+        grid-template-columns: 1.2fr 1fr;
+      }
+    }
+
+    .card {
+      background-color: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    /* 時鐘區塊 */
+    .clock-time {
+      font-size: 4.2rem;
+      font-weight: 700;
+      letter-spacing: 2px;
+      line-height: 1.05;
+      color: #ffffff;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .clock-seconds {
+      font-size: 1.8rem;
+      color: var(--accent);
+      margin-left: 6px;
+      font-weight: 500;
+    }
+
+    .date-row {
+      margin-top: 8px;
+      font-size: 1.15rem;
+      color: var(--text-main);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .lunar-badge {
+      background: #1f2937;
+      color: #fbbf24;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+    }
+
+    /* 天氣區塊 */
+    .weather-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .location-title {
+      font-size: 1rem;
+      color: var(--text-sub);
+    }
+
+    .weather-desc {
+      font-size: 1rem;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .weather-main {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+    }
+
+    .temp-now {
+      font-size: 3.4rem;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .weather-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .stat-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .stat-label {
+      font-size: 0.8rem;
+      color: var(--text-sub);
+    }
+
+    .stat-value {
+      font-size: 1.1rem;
+      font-weight: 600;
+    }
+
+    /* 股市區塊 */
+    .market-card {
+      padding: 12px;
+      flex: 1;
+      min-height: 360px;
+    }
+
+    .section-title {
+      font-size: 0.95rem;
+      color: var(--text-sub);
+      margin-bottom: 8px;
+      padding-left: 4px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .tv-container {
+      width: 100%;
+      height: 100%;
+      min-height: 320px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="top-grid">
+    <!-- 時鐘與日期卡片 -->
+    <div class="card">
+      <div class="clock-time">
+        <span id="hm">--:--</span><span class="clock-seconds" id="sec">--</span>
+      </div>
+      <div class="date-row">
+        <span id="solar-date">載入日期中...</span>
+        <span class="lunar-badge" id="lunar-date">農曆計算中...</span>
+      </div>
+    </div>
+
+    <!-- 臺中豐原天氣卡片 -->
+    <div class="card">
+      <div class="weather-header">
+        <span class="location-title">臺中市 豐原區</span>
+        <span class="weather-desc" id="w-desc">更新中...</span>
+      </div>
+      <div class="weather-main">
+        <span class="temp-now" id="w-temp">--°</span>
+      </div>
+      <div class="weather-stats">
+        <div class="stat-item">
+          <span class="stat-label">體感溫度</span>
+          <span class="stat-value" id="w-apparent">--°C</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">相對濕度</span>
+          <span class="stat-value" id="w-humidity">--%</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">降雨機率</span>
+          <span class="stat-value" id="w-rain">--%</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 股市看板卡片 (TradingView 官方深色元件) -->
+  <div class="card market-card">
+    <div class="section-title">
+      <span>台美股重點監控</span>
+      <span id="update-time" style="font-size: 0.8rem;">天氣自動更新</span>
+    </div>
+    <div class="tv-container">
+      <!-- TradingView Widget BEGIN -->
+      <div class="tradingview-widget-container" style="height:100%;width:100%">
+        <div class="tradingview-widget-container__widget" style="height:calc(100% - 10px);width:100%"></div>
+        <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-market-quotes.js" async>
+        {
+          "width": "100%",
+          "height": "100%",
+          "symbolsGroups": [
+            {
+              "name": "重點指數與標的",
+              "symbols": [
+                { "name": "TWSE:TAIEX", "displayName": "台股加權指數" },
+                { "name": "TWSE:0050", "displayName": "元大台灣50 (0050)" },
+                { "name": "TWSE:2330", "displayName": "台積電 (2330)" },
+                { "name": "AMEX:VTI", "displayName": "VTI 美國整體股市" },
+                { "name": "NYSE:TSM", "displayName": "TSM 台積電 ADR" },
+                { "name": "NASDAQ:SOX", "displayName": "費城半導體指數" }
+              ]
+            }
+          ],
+          "showSymbolLogo": false,
+          "isTransparent": true,
+          "colorTheme": "dark",
+          "locale": "zh_TW"
+        }
+        </script>
+      </div>
+      <!-- TradingView Widget END -->
+    </div>
+  </div>
+
+  <script>
+    // 1. 時鐘、星期與農曆更新
+    function pad(n) {
+      return n < 10 ? "0" + n : String(n);
+    }
+
+    function updateClock() {
+      const now = new Date();
+      document.getElementById("hm").textContent = pad(now.getHours()) + ":" + pad(now.getMinutes());
+      document.getElementById("sec").textContent = pad(now.getSeconds());
+
+      const weekDays = ["週日", "週一", "週二", "週三", "週四", "週五", "週六"];
+      const solarText = `${now.getFullYear()} 年 ${now.getMonth() + 1} 月 ${now.getDate()} 日 ${weekDays[now.getDay()]}`;
+      document.getElementById("solar-date").textContent = solarText;
+
+      try {
+        const lunarFmt = new Intl.DateTimeFormat("zh-Hant-TW-u-ca-chinese", {
+          month: "long",
+          day: "numeric"
+        });
+        document.getElementById("lunar-date").textContent = "農曆 " + lunarFmt.format(now);
+      } catch (e) {
+        document.getElementById("lunar-date").textContent = "";
+      }
+    }
+
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // 2. Open-Meteo 臺中豐原即時天氣 (24.2521, 120.7235)
+    function weatherCodeToText(code) {
+      const map = {
+        0: "晴朗",
+        1: "大致晴朗",
+        2: "多雲時晴",
+        3: "陰天",
+        45: "起霧",
+        48: "濃霧",
+        51: "毛毛雨",
+        53: "小雨",
+        55: "細雨",
+        61: "小雨",
+        63: "中雨",
+        65: "大雨",
+        80: "短暫陣雨",
+        81: "陣雨",
+        82: "強陣雨",
+        95: "雷陣雨",
+        96: "雷雨伴隨冰雹",
+        99: "強雷雨"
+      };
+      return map[code] || "多雲";
+    }
+
+    function fetchWeather() {
+      const url = "https://api.open-meteo.com/v1/forecast?latitude=24.2521&longitude=120.7235&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code&hourly=precipitation_probability&timezone=Asia%2FTaipei&forecast_days=1";
+
+      fetch(url)
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+          if (!data || !data.current) return;
+          const c = data.current;
+          document.getElementById("w-temp").textContent = Math.round(c.temperature_2m) + "°";
+          document.getElementById("w-apparent").textContent = Math.round(c.apparent_temperature) + "°C";
+          document.getElementById("w-humidity").textContent = Math.round(c.relative_humidity_2m) + "%";
+          document.getElementById("w-desc").textContent = weatherCodeToText(c.weather_code);
+
+          // 取得目前小時的降雨機率
+          const currentHour = new Date().getHours();
+          if (data.hourly && data.hourly.precipitation_probability && data.hourly.precipitation_probability[currentHour] !== undefined) {
+            document.getElementById("w-rain").textContent = data.hourly.precipitation_probability[currentHour] + "%";
+          }
+
+          const now = new Date();
+          document.getElementById("update-time").textContent = `天氣更新 ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+        })
+        .catch(function() {
+          document.getElementById("w-desc").textContent = "天氣暫時無法取得";
+        });
+    }
+
+    fetchWeather();
+    // 每 20 分鐘自動更新一次天氣
+    setInterval(fetchWeather, 20 * 60 * 1000);
+  </script>
+</body>
+</html>
